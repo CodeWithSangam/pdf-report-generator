@@ -32,15 +32,30 @@ conn.close()
 def health():
     return {"status": "ok"}
 
-@app.post("/reports", status_code=201)
+from datetime import date
+
+@app.post("/reports")
 async def create_report():
+    today = date.today().isoformat()  # "2026-08-31"
+
+    # Check karo — aaj ka report already exist karta hai?
+    conn = get_db()
+    existing = conn.execute(
+        "SELECT * FROM report_records WHERE DATE(created_at) = ?",
+        (today,)
+    ).fetchone()
+    conn.close()
+
+    if existing:
+        # Same id return karo, 200 status
+        return {"id": existing["id"], "file": f"/reports/{existing['id']}/file"}
+
+    # Naya report banao
     report_id = str(uuid.uuid4())
     path = f"reports/{report_id}.pdf"
 
-    # PDF generate karo
     await render_pdf(output_path=path)
 
-    # DB mein save karo
     conn = get_db()
     conn.execute(
         "INSERT INTO report_records (id, path) VALUES (?, ?)",
@@ -49,8 +64,11 @@ async def create_report():
     conn.commit()
     conn.close()
 
-    return {"id": report_id, "file": f"/reports/{report_id}/file"}
-
+    from fastapi.responses import JSONResponse
+    return JSONResponse(
+        status_code=201,
+        content={"id": report_id, "file": f"/reports/{report_id}/file"}
+    )
 @app.get("/reports/{report_id}")
 def get_report(report_id: str):
     conn = get_db()
