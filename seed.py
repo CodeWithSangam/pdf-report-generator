@@ -41,7 +41,20 @@ for book in books:
             book["product_url"]
         )
     )
-
+# Duplicates remove karo - same title wali books ek hi baar insert hongi
+seen_titles = set()
+for book in books:
+    if book["title"] not in seen_titles:
+        seen_titles.add(book["title"])
+        cursor.execute(
+            "INSERT INTO books (title, price, rating, url) VALUES (?, ?, ?, ?)",
+            (
+                book["title"],
+                book["price_gbp"],
+                rating_map.get(book["rating_text"], 0),
+                book["product_url"]
+            )
+        )
 conn.commit()
 
 # Verify karo
