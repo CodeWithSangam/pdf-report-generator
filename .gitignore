@@ -1,0 +1,7 @@
+report.db
+reports/
+my-report.pdf
+__pycache__/
+*.pyc
+.env
+fastapi_env/
